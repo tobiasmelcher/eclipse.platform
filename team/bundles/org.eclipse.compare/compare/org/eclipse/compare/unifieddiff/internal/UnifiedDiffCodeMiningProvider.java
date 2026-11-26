@@ -72,6 +72,7 @@ import org.eclipse.swt.events.FocusEvent;
 import org.eclipse.swt.events.KeyAdapter;
 import org.eclipse.swt.events.KeyEvent;
 import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.swt.events.PaintListener;
 import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.FontData;
@@ -611,8 +612,33 @@ public class UnifiedDiffCodeMiningProvider extends AbstractCodeMiningProvider {
 			List<StyleRange> ranges = mergeStyleRanges(backgrounds, foregrounds);
 			overlay.setStyleRanges(ranges.toArray(new StyleRange[] {}));
 			installWhitespacePainter(overlayViewer);
+			installOverlayLayout(overlay, st);
 			overlay.setFocus();
 			openOverlay(overlay, viewer);
+		}
+
+		private void installOverlayLayout(StyledText overlay, StyledText textWidget) {
+			PaintListener listener = _ -> {
+				if (overlay.isDisposed()) {
+					return;
+				}
+				if (!overlay.getFont().equals(textWidget.getFont())) {
+					overlay.setFont(textWidget.getFont());
+				}
+				if (overlay.getLineSpacing() != textWidget.getLineSpacing()) {
+					overlay.setLineSpacing(textWidget.getLineSpacing());
+				}
+				Rectangle bounds = mining.getLastRectangle();
+				if (bounds != null && !bounds.equals(overlay.getBounds())) {
+					overlay.setBounds(bounds);
+				}
+			};
+			textWidget.addPaintListener(listener);
+			overlay.addDisposeListener(_ -> {
+				if (!textWidget.isDisposed()) {
+					textWidget.removePaintListener(listener);
+				}
+			});
 		}
 
 		private static void installWhitespacePainter(TextViewer overlayViewer) {
